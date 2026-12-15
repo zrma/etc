@@ -32,7 +32,15 @@ if (!root.endsWith(`${path.sep}practice`)) {
       if (!version.startsWith('9.')) {
         for (const count of [7, 9]) {
           const pattern = Array(count).fill('**/../a/b').join('/');
-          const matcher = new Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 64 });
+          let matcher;
+          try {
+            matcher = new Minimatch(pattern, { optimizationLevel: 2, braceExpandMax: 64 });
+          } catch (error) {
+            // minimatch 11.0.10은 한도를 초과하는 패턴을 즉시 거부한다.
+            assert.ok(error instanceof RangeError);
+            assert.match(error.message, /^optimizationLevel 2: too many patterns from /);
+            continue;
+          }
           assert.ok(matcher.set.length <= 64, `${directory}: ${matcher.set.length} patterns`);
         }
       }
